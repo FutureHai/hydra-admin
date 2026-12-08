@@ -90,6 +90,11 @@ html, body, #root { min-height: 100%; margin: 0; }
 .spec-table-name { color: #263342; font-weight: 400; }
 .spec-bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .spec-bottom-grid > .spec-panel { min-height: 220px; }
+.spec-recent-audit { margin: 0 0 8px; padding: 0; list-style: none; }
+.spec-recent-audit li { padding: 9px 0; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.spec-recent-audit-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.spec-recent-audit-meta { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 4px; color: var(--color-text-secondary); font-size: 12px; }
+.spec-audit-ip { overflow-wrap: anywhere; }
 .spec-detail-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 37px; padding: 9px 0; border-top: 1px solid #f0f1f3; font-size: 14px; }
 .spec-detail-row > span:first-child { color: #6b7280; }
 .spec-detail-row > :last-child { text-align: right; overflow-wrap: anywhere; }

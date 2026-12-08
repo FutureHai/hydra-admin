@@ -52,6 +52,8 @@ test('production CSP, login, Client CRUD, one-time Secret and audit', async ({ p
   await expect(page).toHaveURL(/\/clients$/)
   await page.goto('/audit')
   await expect(page.getByRole('heading', { name: '审计记录' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '客户端 IP' })).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'client.create' }).getByRole('cell', { name: '127.0.0.1', exact: true })).toBeVisible()
   await expect(page.getByText('client.create')).toBeVisible()
   await expect(page.getByText('client.update')).toBeVisible()
   await expect(page.getByText('client.delete')).toBeVisible()
@@ -67,6 +69,16 @@ test('production CSP, login, Client CRUD, one-time Secret and audit', async ({ p
     const events = (await audit.json()) as { items: { outcome: string; source_ip: string }[] }
     expect(events.items[0]).toMatchObject({ outcome: 'failure', source_ip: '127.0.0.1' })
   }
+
+  await page.goto('/')
+  const recentAudit = page.getByRole('region', { name: '审计记录' })
+  const recentRows = recentAudit.getByRole('listitem')
+  await expect(recentRows).toHaveCount(5)
+  await expect(recentRows.nth(0)).toContainText('login')
+  await expect(recentRows.nth(1)).toContainText('login')
+  await expect(recentRows.nth(2)).toContainText('client.delete')
+  await expect(recentRows.nth(3)).toContainText('client.update')
+  await expect(recentRows.nth(4)).toContainText('client.create')
 
   const violations = await page.evaluate(() => (window as typeof window & { __cspViolations?: string[] }).__cspViolations ?? [])
   const styleState = await page.evaluate(() => ({

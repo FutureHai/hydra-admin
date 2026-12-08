@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Alert, Table, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ApiOutlined, CloudServerOutlined, DatabaseOutlined, FileProtectOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { Machine, ReasonBlock, StatusBadge } from './SpecApp'
 import { useHydraStatus, type HydraStatus } from '../clients/useHydraStatus'
+import { formatAuditTime, getAuditPage, type AuditEvent } from './audit'
 
 export function PageHeading({ title, description, action }: { kicker?: string; title: string; description: string; action?: ReactNode }) {
   return <div className="spec-page-heading"><div><h1>{title}</h1><p>{description}</p></div>{action && <div className="spec-page-action">{action}</div>}</div>
@@ -81,6 +82,41 @@ function StatusMetrics({ status }: { status: HydraStatus | null }) {
   </div>
 }
 
+function RecentAudit() {
+  const [items, setItems] = useState<AuditEvent[] | null>(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    void getAuditPage({ limit: 5 }, controller.signal).then(page => {
+      if (!controller.signal.aborted) setItems(page.items)
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true)
+    })
+    return () => controller.abort()
+  }, [])
+
+  return <section className="spec-panel" aria-labelledby="spec-audit-heading">
+    <div className="spec-panel-head">
+      <div><h2 id="spec-audit-heading">审计记录</h2><p>最近 5 条操作</p></div>
+      <Link to="/audit" className="spec-text-link">查看审计</Link>
+    </div>
+    {error ? <Alert type="error" showIcon title="无法读取最近审计记录" className="spec-inline-alert" />
+      : !items?.length ? <p className="spec-muted" role="status">{items ? '暂无可显示的审计记录' : '正在读取审计记录…'}</p>
+        : <ul className="spec-recent-audit" role="list">{items.map((event, index) => <li key={`${event.timestamp}-${index}`}>
+          <div className="spec-recent-audit-line">
+            <Machine>{event.action}</Machine>
+            <StatusBadge tone={event.outcome === 'success' ? 'success' : event.outcome === 'failure' ? 'danger' : 'unknown'}>
+              {event.outcome === 'success' ? '成功' : event.outcome === 'failure' ? '失败' : event.outcome}
+            </StatusBadge>
+          </div>
+          <div className="spec-recent-audit-meta">
+            <time dateTime={event.timestamp}>{formatAuditTime(event.timestamp)}</time>
+            {event.target_id && <Machine>{event.target_id}</Machine>}
+          </div>
+        </li>)}</ul>}
+  </section>
+}
+
 export function SpecOverview() {
   const { status, error } = useHydraStatus()
   return <>
@@ -99,7 +135,7 @@ export function SpecOverview() {
         <div className="spec-detail-row"><span>规范 SHA-256</span><Tooltip title={status?.spec_sha256 ?? '正在读取'}><Machine>{status?.spec_sha256 ?? '—'}</Machine></Tooltip></div>
         <ReasonBlock title={status?.capabilities.client_list?.enabled ? '连接可用' : '能力不可用'}>{status?.diagnostic ?? '业务能力由健康状态、Client 列表探测和配置决定。'}</ReasonBlock>
       </section>
-      <section className="spec-panel" aria-labelledby="spec-audit-heading"><div className="spec-panel-head"><div><h2 id="spec-audit-heading">审计记录</h2><p>查询实际管理操作</p></div><Link to="/audit" className="spec-text-link">查看审计</Link></div><p className="spec-muted">在审计页按时间、动作与 Client ID 筛选服务端审计记录。</p></section>
+      <RecentAudit />
     </div>
   </>
 }
